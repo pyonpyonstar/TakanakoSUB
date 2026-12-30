@@ -131,11 +131,11 @@ export function buildIndex({ subtitlesDir = SUBTITLES_DIR, distDir = DIST_DIR } 
     });
   }
 
-  // 依分類與標題排序（繁體中文友善）
+  // 依分類與標題排序（啟用自然數字排序，例如 #1, #2, ..., #10）
   subtitles.sort((a, b) => {
-    const catCmp = a.category.localeCompare(b.category, 'zh-Hant');
+    const catCmp = a.category.localeCompare(b.category, 'zh-Hant', { numeric: true });
     if (catCmp !== 0) return catCmp;
-    return a.title.localeCompare(b.title, 'zh-Hant');
+    return a.title.localeCompare(b.title, 'zh-Hant', { numeric: true });
   });
 
   const payload = {

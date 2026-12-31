@@ -1,14 +1,28 @@
-# TakanakoSUB 公開字幕空間
+# TakanakoSUB
 
-此儲存庫提供 **TakanakoSUB** 瀏覽器擴充套件（Chrome / Edge / Brave）免登入、免認證讀取公開 `.srt` 字幕檔。
+**TakanakoSUB** 是一款非官方、完全免費開放的 YouTube 外掛字幕播放網頁與瀏覽器擴充套件工具（支援 Chrome / Edge / Brave 與手機瀏覽器）。
 
-## 日常上傳新字幕步驟（約 30 秒）
-1. 點開上方的 `subtitles/` 資料夾（可以自由建立子資料夾分類，例如 `subtitles/演唱會/`、`subtitles/訪談/`）。
-2. 點擊右上角 **Add file → Upload files**，將做好的 `.srt` 檔案直接拖曳上傳並按 **Commit changes**。
-3. 等待約 20～40 秒，GitHub Actions 會自動重新掃描並更新公開清單 `index.json`。
+* 線上播放網頁：https://pyonpyonstar.github.io/TakanakoSUB/
 
-## 自動比對 YouTube 影片 ID 命名提示
-使用 `yt-dlp` 下載影片或字幕時，檔名後方預設帶有 `[11碼影片ID]`，例如：
-`演唱會精選 [dQw4w9WgXcQ].zh-TW.srt`
+---
 
-**完全不需要改檔名！** 只要檔名裡有 `[11碼影片ID]`，使用者在 YouTube 打開該影片時，TakanakoSUB 按鈕就會自動亮起提示數字並置頂推薦這份字幕。
+## 版權聲明與下架聯絡窗口（Notice & Takedown）
+
+* 本專案僅為外掛字幕播放工具與純文字 `.srt` 字幕時間軸索引，**絕不複製、不下載、不儲存、亦不轉載任何影音檔案**。
+* 所有影片皆直接於 YouTube 官方頻道或透過 YouTube 官方嵌入式播放器播放，觀看次數與著作權完全歸原著作權人（包含各官方頻道與所屬事務所）所有。
+* 本工具與所有功能皆完全免費，不對任何影片或字幕收費；頁面中之自願性贊助僅用於支持作者進行開源軟體工具之開發與系統維護。
+* **權利人下架申請**：若原著作權人認為本儲存庫中任何外掛字幕檔案不適宜公開，請透過本專案之 **[GitHub Issues 聯絡窗口](https://github.com/pyonpyonstar/TakanakoSUB/issues)** 告知，我們將於確認後第一時間立即刪除移除。
+
+## 著作権および削除依頼について（権利者様向け）
+
+* 本プロジェクトは非公式の無料 YouTube 外部字幕プレイヤーおよび拡張機能ツールであり、**動画・音声ファイルの複製、保存、転載は一切行っておりません**。
+* すべての動画は YouTube 公式チャンネルおよび YouTube 公式埋め込みプレイヤーを通じて再生され、再生回数・著作権はすべて各権利者様に帰属いたします。
+* 本ツールおよびすべての機能は完全無料であり、動画・字幕に対する課金は一切行っておりません。
+* **削除要請窓口**：万が一、権利者様より本リポジトリに掲載されている字幕ファイルの削除をご希望される場合は、**[GitHub Issues 窓口](https://github.com/pyonpyonstar/TakanakoSUB/issues)** よりご連絡ください。確認次第、速やかに削除対応いたします。
+
+---
+
+## 日常維護說明（維護者用）
+1. 點進 `subtitles/` 對應分類資料夾 → **Add file → Upload files** 上傳 `.srt` 檔並點 **Commit changes**。
+2. 等待約 30 秒，GitHub Actions 會自動更新 `index.json` 與網頁清單。
+3. 檔名帶有 `[11碼YouTube影片ID]`（如 `yt-dlp` 預設格式）即可在瀏覽器擴充套件與網頁播放器自動配對一鍵播放。

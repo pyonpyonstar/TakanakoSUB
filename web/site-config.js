@@ -22,10 +22,10 @@ window.TAKANAKO_WEB_CONFIG = {
     { label: '柔粉', value: '#ffafcc' },
   ],
 
-  // 贊助管道設定
+  // 贊助管道設定（明確定位為支持軟體工具開發與維護，所有功能與內容皆完全免費）
   donations: {
-    headline: '支持 TakanakoSUB 持續更新',
-    message: '本網頁播放器、瀏覽器擴充套件與字幕庫皆由作者免費維護。如果這些中文字幕讓你看片更開心，歡迎請作者喝杯飲料支持後續翻譯與功能更新！',
+    headline: '支持 TakanakoSUB 工具開發與維護',
+    message: 'TakanakoSUB 是一款完全免費開放的 YouTube 外掛字幕播放工具，不對任何影片或字幕收費。如果你覺得這個工具好用，歡迎自由贊助支持作者持續進行程式開發與系統維護！',
     methods: [
       {
         id: 'ecpay-donate',

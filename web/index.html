@@ -11,7 +11,7 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <link rel="stylesheet" href="./app.css" />
+  <link rel="stylesheet" href="./app.css?v=1.1.0" />
 </head>
 <body>
   <div class="app-shell">
@@ -57,7 +57,7 @@
             </div>
           </div>
 
-          <!-- 全螢幕模式專屬右上角懸浮控制組 -->
+          <!-- 全螢幕模式專屬懸浮控制組（左上角低調膠囊，避開 YT 右上角按鈕） -->
           <div class="fs-hud" id="fs-hud">
             <button type="button" class="fs-hud-toggle" id="fs-hud-toggle" title="展開/收合字幕快控">⚙ 字幕</button>
             <button type="button" class="fs-hud-exit" id="fs-hud-exit" title="退出全螢幕">✕ 退出</button>
@@ -72,6 +72,8 @@
             <button type="button" class="fs-chip" id="fs-offset-plus">+0.2s</button>
             <button type="button" class="fs-chip" id="fs-size-minus">A-</button>
             <button type="button" class="fs-chip" id="fs-size-plus">A+</button>
+            <button type="button" class="fs-chip" id="fs-pos-up">高度 ↑</button>
+            <button type="button" class="fs-chip" id="fs-pos-down">高度 ↓</button>
           </div>
         </div>
 
@@ -113,12 +115,12 @@
           <div class="drawer-grid">
             <div class="control-item">
               <div class="control-label"><span>字體大小</span><span id="font-size-val">100%</span></div>
-              <input type="range" id="font-size" min="60" max="200" step="5" value="100" />
+              <input type="range" id="font-size" min="50" max="200" step="5" value="100" />
             </div>
 
             <div class="control-item">
-              <div class="control-label"><span>字幕高度（距底部）</span><span id="bottom-pos-val">8%</span></div>
-              <input type="range" id="bottom-pos" min="2" max="80" step="1" value="8" />
+              <div class="control-label"><span>字幕高度（距底部）</span><span id="bottom-pos-val">10%</span></div>
+              <input type="range" id="bottom-pos" min="2" max="80" step="1" value="10" />
             </div>
 
             <div class="control-item">
@@ -229,8 +231,8 @@
     </div>
   </div>
 
-  <script src="./site-config.js"></script>
-  <script src="./srt-parser.js"></script>
-  <script src="./app.js"></script>
+  <script src="./site-config.js?v=1.1.0"></script>
+  <script src="./srt-parser.js?v=1.1.0"></script>
+  <script src="./app.js?v=1.1.0"></script>
 </body>
 </html>

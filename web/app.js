@@ -16,7 +16,9 @@
     cues: [],
     offsetSeconds: 0,
     lastCueKey: '',
-    stageHeight: 360,
+    stageWidth: 360,
+    stageHeight: 202,
+    isSwitchingVideo: false,
     ytPlayer: null,
     ytApiReady: false,
     pendingVideoId: null,
@@ -73,13 +75,32 @@
     }
   }
 
+  function updateStageMetrics() {
+    const rect = stageEl.getBoundingClientRect();
+    const w = Math.round(rect.width || stageEl.clientWidth || 0);
+    const h = Math.round(rect.height || stageEl.clientHeight || 0);
+    if (w > 60 && h > 40) {
+      state.stageWidth = w;
+      state.stageHeight = h;
+      applySubtitleStyles();
+    }
+  }
+
+  function scheduleMetricsRefresh() {
+    updateStageMetrics();
+    setTimeout(updateStageMetrics, 150);
+    setTimeout(updateStageMetrics, 400);
+  }
+
   function setupResizeObserver() {
-    state.stageHeight = stageEl.clientHeight || 360;
+    scheduleMetricsRefresh();
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver((entries) => {
         for (const entry of entries) {
-          const h = entry.contentRect.height;
-          if (h > 60 && Math.abs(h - state.stageHeight) > 4) {
+          const w = Math.round(entry.contentRect.width);
+          const h = Math.round(entry.contentRect.height);
+          if (w > 60 && h > 40 && (Math.abs(w - state.stageWidth) > 2 || Math.abs(h - state.stageHeight) > 2)) {
+            state.stageWidth = w;
             state.stageHeight = h;
             applySubtitleStyles();
           }
@@ -87,6 +108,14 @@
       });
       ro.observe(stageEl);
     }
+    window.addEventListener('resize', scheduleMetricsRefresh);
+    window.addEventListener('orientationchange', scheduleMetricsRefresh);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        scheduleMetricsRefresh();
+        renderSubtitleAtCurrentTime(true);
+      }
+    });
   }
 
   // ===== YouTube IFrame Player API =====
@@ -106,12 +135,22 @@
 
   function loadYouTubeVideo(videoId) {
     if (!videoId) return;
+    const changed = state.currentVideoId !== videoId;
     state.currentVideoId = videoId;
     stageEmptyEl.hidden = true;
     stageErrorEl.hidden = true;
     $('btn-share').disabled = false;
     ytOriginLinkEl.href = `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
     ytOriginLinkEl.hidden = false;
+
+    if (changed) {
+      // 切換新影片時立即隱藏舊時間點字幕，避免新片尚未就緒前誤顯示上一支影片進度的字幕
+      state.isSwitchingVideo = true;
+      state.lastCueKey = '__SWITCHING__';
+      subtitleBoxEl.textContent = '';
+      subtitleBoxEl.classList.add('is-empty');
+      scheduleMetricsRefresh();
+    }
 
     // 更新瀏覽器網址列，方便直接複製或分享單集連結
     try {
@@ -145,17 +184,25 @@
       },
       events: {
         onReady: () => {
+          state.isSwitchingVideo = false;
+          scheduleMetricsRefresh();
           startSyncLoop();
         },
         onStateChange: (e) => {
           if (e.data === window.YT.PlayerState.PLAYING) {
+            state.isSwitchingVideo = false;
+            scheduleMetricsRefresh();
             startSyncLoop();
+          } else if (e.data === window.YT.PlayerState.CUED) {
+            state.isSwitchingVideo = false;
+            renderSubtitleAtCurrentTime(true);
           } else {
             stopSyncLoop();
             renderSubtitleAtCurrentTime(true);
           }
         },
         onError: (e) => {
+          state.isSwitchingVideo = false;
           handleYouTubeError(e.data, videoId);
         },
       },
@@ -201,7 +248,13 @@
   }
 
   function renderSubtitleAtCurrentTime(force) {
-    if (!state.settings.enabled || state.cues.length === 0 || !state.ytPlayer || typeof state.ytPlayer.getCurrentTime !== 'function') {
+    if (
+      state.isSwitchingVideo ||
+      !state.settings.enabled ||
+      state.cues.length === 0 ||
+      !state.ytPlayer ||
+      typeof state.ytPlayer.getCurrentTime !== 'function'
+    ) {
       if (state.lastCueKey !== '__HIDDEN__') {
         subtitleBoxEl.textContent = '';
         subtitleBoxEl.classList.add('is-empty');
@@ -239,11 +292,15 @@
 
   function applySubtitleStyles() {
     const s = state.settings;
-    const bottom = Math.max(2, Math.min(80, Number(s.bottomPercent) || 8));
+    const bottom = Math.max(2, Math.min(80, Number(s.bottomPercent) || 10));
     subtitleAnchorEl.style.bottom = `${bottom}%`;
 
-    const basePx = Math.max(13, Math.min(48, state.stageHeight * 0.052));
-    const scale = Math.max(60, Math.min(200, Number(s.fontSizePercent) || 100)) / 100;
+    // 同時參考播放器實際寬度與高度，確保手機直屏(約11.5px)、手機橫屏全螢幕(約16px)、電腦(20~42px)在 100% 時都自然合身
+    const w = state.stageWidth || stageEl.clientWidth || 360;
+    const h = state.stageHeight || stageEl.clientHeight || 202;
+    const rawBase = Math.min(w * 0.036, h * 0.044);
+    const basePx = Math.max(11.5, Math.min(42, rawBase));
+    const scale = Math.max(50, Math.min(200, Number(s.fontSizePercent) || 100)) / 100;
     const finalPx = Math.round(basePx * scale * 10) / 10;
 
     const opacity = Math.max(0, Math.min(100, Number(s.bgOpacity) ?? 68)) / 100;
@@ -536,11 +593,9 @@
     $('btn-fullscreen').textContent = active ? '✕ 退出全螢幕' : '⛶ 含字幕全螢幕';
     if (!active) {
       fsDrawerEl.hidden = true;
+      $('fs-hud').classList.remove('is-awake');
     }
-    setTimeout(() => {
-      state.stageHeight = stageEl.clientHeight || 360;
-      applySubtitleStyles();
-    }, 120);
+    scheduleMetricsRefresh();
   }
 
   // ===== UI 事件綁定 =====
@@ -566,7 +621,9 @@
     $('btn-fullscreen').addEventListener('click', toggleFullscreen);
     $('fs-hud-exit').addEventListener('click', exitFullscreen);
     $('fs-hud-toggle').addEventListener('click', () => {
-      fsDrawerEl.hidden = !fsDrawerEl.hidden;
+      const opening = fsDrawerEl.hidden;
+      fsDrawerEl.hidden = !opening;
+      $('fs-hud').classList.toggle('is-awake', opening);
     });
 
     document.addEventListener('fullscreenchange', syncFullscreenUi);
@@ -591,6 +648,8 @@
     $('fs-offset-plus').addEventListener('click', () => adjustOffset(0.2, true));
     $('fs-size-minus').addEventListener('click', () => stepFontSize(-10));
     $('fs-size-plus').addEventListener('click', () => stepFontSize(10));
+    $('fs-pos-up').addEventListener('click', () => stepBottomPos(3));
+    $('fs-pos-down').addEventListener('click', () => stepBottomPos(-3));
 
     // 時間軸按鈕
     document.querySelectorAll('[data-offset-delta]').forEach((btn) => {
@@ -753,12 +812,21 @@
   }
 
   function stepFontSize(delta) {
-    const next = Math.max(60, Math.min(200, (Number(state.settings.fontSizePercent) || 100) + delta));
+    const next = Math.max(50, Math.min(200, (Number(state.settings.fontSizePercent) || 100) + delta));
     state.settings.fontSizePercent = next;
     syncStyleControls();
     applySubtitleStyles();
     saveSettings();
     showToast(`字體大小：${next}%`);
+  }
+
+  function stepBottomPos(delta) {
+    const next = Math.max(2, Math.min(80, (Number(state.settings.bottomPercent) || 10) + delta));
+    state.settings.bottomPercent = next;
+    syncStyleControls();
+    applySubtitleStyles();
+    saveSettings();
+    showToast(`字幕高度：${next}%`);
   }
 
   function seekBy(deltaSec) {

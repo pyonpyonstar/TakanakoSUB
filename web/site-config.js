@@ -8,7 +8,7 @@ window.TAKANAKO_WEB_CONFIG = {
     enabled: true,
     fontSizePercent: 100,
     textColor: '#ffffff',
-    bottomPercent: 8,
+    bottomPercent: 10,
     bgOpacity: 68,
     textOutline: 'outline', // 'none' | 'shadow' | 'outline'
     fontBold: false,

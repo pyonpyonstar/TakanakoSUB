@@ -993,6 +993,7 @@
   function renderSupportSection() {
     const d = CONFIG.donations;
     const active = (d.methods || []).filter((m) => m.enabled && m.url && m.url.trim());
+    const primaryUrl = active.length > 0 ? active[0].url.trim() : '';
     const qrActive = Boolean(d.qrCode && d.qrCode.enabled && d.qrCode.imagePath);
 
     const methodsHtml =
@@ -1000,13 +1001,18 @@
         ? active
             .map(
               (m) => `
-            <a class="donate-card" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer">
+            <div class="donate-card">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                <strong>${escapeHtml(m.name)}</strong>
+                <strong style="font-size:14.5px;">${escapeHtml(m.name)}</strong>
                 ${m.badge ? `<span class="badge badge-active">${escapeHtml(m.badge)}</span>` : ''}
               </div>
-              <div style="font-size:12px;color:#9ca3af;margin-top:3px;">${escapeHtml(m.description || '')}</div>
-            </a>
+              <div style="font-size:12px;color:#9ca3af;">${escapeHtml(m.description || '')}</div>
+              <a class="donate-cta" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer">☕ 點此直接前往贊助頁面 ↗</a>
+              <div class="donate-url-row">
+                <a class="donate-url-link" href="${escapeHtml(m.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.url)}</a>
+                <button type="button" class="donate-copy-btn" data-copy-url="${escapeHtml(m.url)}">複製網址</button>
+              </div>
+            </div>
           `
             )
             .join('')
@@ -1017,11 +1023,16 @@
           </div>
         `;
 
+    const qrImgHtml = `<img src="${escapeHtml(d.qrCode.imagePath)}" alt="贊助 QR Code" />`;
     const qrHtml = qrActive
-      ? `<div class="qr-box"><img src="${escapeHtml(d.qrCode.imagePath)}" alt="贊助 QR Code" /><div style="font-size:12px;color:#d1d5db;margin-top:6px;">${escapeHtml(d.qrCode.label || '')}</div></div>`
+      ? `<div class="qr-box">
+          ${primaryUrl ? `<a href="${escapeHtml(primaryUrl)}" target="_blank" rel="noopener noreferrer" title="點擊開啟贊助連結">${qrImgHtml}</a>` : qrImgHtml}
+          <div style="font-size:12px;color:#d1d5db;margin-top:6px;">${escapeHtml(d.qrCode.label || '')}（電腦可掃碼・手機可直接點擊上方按鈕或此圖開啟）</div>
+        </div>`
       : '';
 
-    $('support-container').innerHTML = `
+    const container = $('support-container');
+    container.innerHTML = `
       <div class="donate-hero">
         <div style="font-size:15px;font-weight:800;margin-bottom:5px;">${escapeHtml(d.headline)}</div>
         <div style="font-size:12.5px;color:#d1d5db;">${escapeHtml(d.message)}</div>
@@ -1029,6 +1040,22 @@
       ${methodsHtml}
       ${qrHtml}
     `;
+
+    container.querySelectorAll('[data-copy-url]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const u = btn.dataset.copyUrl;
+        try {
+          await navigator.clipboard.writeText(u);
+          btn.textContent = '已複製！';
+          showToast('已複製贊助網址！');
+          setTimeout(() => {
+            btn.textContent = '複製網址';
+          }, 1600);
+        } catch (_) {
+          prompt('請複製以下贊助網址：', u);
+        }
+      });
+    });
   }
 
   function extractVideoIdFromInput(input) {

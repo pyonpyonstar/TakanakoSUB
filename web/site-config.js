@@ -45,7 +45,7 @@ window.TAKANAKO_WEB_CONFIG = {
       },
     ],
     qrCode: {
-      enabled: true,
+      enabled: false,
       imagePath: './donate-qr.png',
       label: '掃描綠界 QR Code 支持作者',
     },

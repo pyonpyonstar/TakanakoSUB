@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#ff4d6d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TakanakoSUB" />
+  <title>TakanakoSUB｜高嶺のなでしこ 外掛字幕播放器</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="stylesheet" href="./app.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 頂部品牌列 -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon-192.png" alt="TakanakoSUB" class="brand-logo" />
+        <div class="brand-text">
+          <h1 id="site-title">TakanakoSUB</h1>
+          <p id="site-tagline">手機與電腦免安裝・直接看官方 YouTube 原片配外掛字幕</p>
+        </div>
+      </div>
+      <button type="button" class="top-support-btn" id="jump-support-btn">☕ 支持作者</button>
+    </header>
+
+    <div class="main-layout">
+      <!-- 左側／上方：播放器舞台與快控列 -->
+      <section class="player-column">
+        <div class="player-stage" id="player-stage">
+          <div class="yt-frame-wrap">
+            <div id="yt-player"></div>
+          </div>
+
+          <!-- 尚未選擇影片時的引導畫面 -->
+          <div class="stage-empty" id="stage-empty">
+            <div class="stage-empty-icon">🎬</div>
+            <div class="stage-empty-title">請從下方字幕庫點選一集開始觀看</div>
+            <div class="stage-empty-sub">影片直接播放官方 YouTube 原片，並自動疊加繁體中文字幕</div>
+          </div>
+
+          <!-- 禁止嵌入等錯誤提示覆蓋層 -->
+          <div class="stage-error" id="stage-error" hidden>
+            <div class="stage-error-title" id="stage-error-title">無法在網頁內嵌播放此影片</div>
+            <div class="stage-error-desc" id="stage-error-desc"></div>
+            <a class="btn btn-primary" id="stage-error-link" href="#" target="_blank" rel="noopener noreferrer">前往 YouTube 觀看原片</a>
+          </div>
+
+          <!-- 外掛字幕疊加層（pointer-events: none 不擋點擊播放/暫停） -->
+          <div class="subtitle-overlay" id="subtitle-overlay">
+            <div class="subtitle-toast" id="subtitle-toast" role="status" aria-live="polite"></div>
+            <div class="subtitle-anchor" id="subtitle-anchor">
+              <div class="subtitle-box is-empty" id="subtitle-box"></div>
+            </div>
+          </div>
+
+          <!-- 全螢幕模式專屬右上角懸浮控制組 -->
+          <div class="fs-hud" id="fs-hud">
+            <button type="button" class="fs-hud-toggle" id="fs-hud-toggle" title="展開/收合字幕快控">⚙ 字幕</button>
+            <button type="button" class="fs-hud-exit" id="fs-hud-exit" title="退出全螢幕">✕ 退出</button>
+          </div>
+          <div class="fs-drawer" id="fs-drawer" hidden>
+            <button type="button" class="fs-chip" id="fs-seek-back">-10s</button>
+            <button type="button" class="fs-chip" id="fs-play-toggle">播放/暫停</button>
+            <button type="button" class="fs-chip" id="fs-seek-fwd">+10s</button>
+            <button type="button" class="fs-chip" id="fs-sub-toggle">字幕：開</button>
+            <button type="button" class="fs-chip" id="fs-offset-minus">-0.2s</button>
+            <span class="fs-offset-readout" id="fs-offset-readout">0.0s</span>
+            <button type="button" class="fs-chip" id="fs-offset-plus">+0.2s</button>
+            <button type="button" class="fs-chip" id="fs-size-minus">A-</button>
+            <button type="button" class="fs-chip" id="fs-size-plus">A+</button>
+          </div>
+        </div>
+
+        <!-- 目前播放資訊 -->
+        <div class="now-playing-bar">
+          <div class="now-playing-text">
+            <div class="now-title" id="now-title">尚未選擇影片</div>
+            <div class="now-meta" id="now-meta">點擊下方任一集即可自動載入官方影片與繁中字幕</div>
+          </div>
+          <a class="yt-origin-link" id="yt-origin-link" href="#" target="_blank" rel="noopener noreferrer" hidden>YouTube 原片 ↗</a>
+        </div>
+
+        <!-- 手機拇指友善快速操作列 -->
+        <div class="quick-bar">
+          <button type="button" class="qbtn qbtn-primary" id="btn-fullscreen">⛶ 含字幕全螢幕</button>
+          <button type="button" class="qbtn" id="btn-toggle-sub">💬 字幕：開</button>
+          <button type="button" class="qbtn" id="btn-toggle-settings">🎨 外觀／同步</button>
+          <button type="button" class="qbtn" id="btn-share" disabled>🔗 分享本集</button>
+        </div>
+
+        <!-- 可折疊外觀與時間軸同步設定面板 -->
+        <div class="settings-drawer" id="settings-drawer" hidden>
+          <div class="drawer-section">
+            <div class="drawer-head">
+              <span>⏱️ 時間軸同步（- 提前 / + 延後）</span>
+              <strong class="accent-num" id="offset-display">0.0s</strong>
+            </div>
+            <div class="offset-grid">
+              <button type="button" class="mini-btn" data-offset-delta="-1">-1.0</button>
+              <button type="button" class="mini-btn" data-offset-delta="-0.5">-0.5</button>
+              <button type="button" class="mini-btn" data-offset-delta="-0.2">-0.2</button>
+              <button type="button" class="mini-btn" id="offset-reset">歸零</button>
+              <button type="button" class="mini-btn" data-offset-delta="0.2">+0.2</button>
+              <button type="button" class="mini-btn" data-offset-delta="0.5">+0.5</button>
+              <button type="button" class="mini-btn" data-offset-delta="1">+1.0</button>
+            </div>
+          </div>
+
+          <div class="drawer-grid">
+            <div class="control-item">
+              <div class="control-label"><span>字體大小</span><span id="font-size-val">100%</span></div>
+              <input type="range" id="font-size" min="60" max="200" step="5" value="100" />
+            </div>
+
+            <div class="control-item">
+              <div class="control-label"><span>字幕高度（距底部）</span><span id="bottom-pos-val">8%</span></div>
+              <input type="range" id="bottom-pos" min="2" max="80" step="1" value="8" />
+            </div>
+
+            <div class="control-item">
+              <div class="control-label"><span>背景不透明度</span><span id="bg-opacity-val">68%</span></div>
+              <input type="range" id="bg-opacity" min="0" max="100" step="5" value="68" />
+            </div>
+
+            <div class="control-item">
+              <div class="control-label"><span>文字顏色</span></div>
+              <div class="color-row" id="color-row">
+                <input type="color" id="color-picker" value="#ffffff" title="自訂文字顏色" />
+              </div>
+            </div>
+          </div>
+
+          <div class="drawer-row-inline">
+            <div class="seg-group">
+              <button type="button" class="seg-btn" data-outline="none">無邊框</button>
+              <button type="button" class="seg-btn" data-outline="shadow">柔和陰影</button>
+              <button type="button" class="seg-btn" data-outline="outline">清晰黑邊</button>
+            </div>
+            <label class="checkbox-label">
+              <input type="checkbox" id="font-bold" />
+              <span>粗體字</span>
+            </label>
+          </div>
+
+          <div class="drawer-footer-row">
+            <label class="encoding-wrap">
+              <span>防亂碼編碼：</span>
+              <select id="encoding-select">
+                <option value="auto">自動偵測</option>
+                <option value="utf-8">UTF-8</option>
+                <option value="big5">Big5 (繁體)</option>
+                <option value="gb18030">GBK (簡體)</option>
+              </select>
+            </label>
+            <button type="button" class="mini-btn" id="reset-style-btn">重設外觀</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 右側／下方：字幕庫、自訂影片與贊助分頁 -->
+      <section class="library-column">
+        <nav class="tabs" role="tablist">
+          <button type="button" class="tab-btn is-active" data-tab="cloud">☁️ 雲端字幕庫 <span class="tab-count" id="cloud-count">0</span></button>
+          <button type="button" class="tab-btn" data-tab="custom">📁 自訂影片／本機</button>
+          <button type="button" class="tab-btn" data-tab="support">☕ 支持與說明</button>
+        </nav>
+
+        <!-- 分頁一：雲端字幕庫 -->
+        <div class="tab-pane is-active" data-pane="cloud">
+          <div class="search-row">
+            <input type="search" id="search-input" class="text-input" placeholder="搜尋集數（如 #53）、成員或標題..." />
+            <button type="button" class="icon-btn" id="refresh-index-btn" title="重新整理清單">🔄</button>
+          </div>
+
+          <div class="category-pills" id="category-pills"></div>
+          <div class="subtitle-list" id="subtitle-list">
+            <div class="list-empty">正在載入雲端字幕清單...</div>
+          </div>
+        </div>
+
+        <!-- 分頁二：自訂 YouTube 連結與本機 SRT -->
+        <div class="tab-pane" data-pane="custom">
+          <div class="panel-card">
+            <h3>1. 貼上任意 YouTube 影片網址</h3>
+            <p class="card-desc">支援一般影片、直播、短片網址或 11 碼影片 ID；若雲端剛好有對應字幕會自動載入。</p>
+            <div class="custom-url-row">
+              <input type="text" id="custom-yt-input" class="text-input" placeholder="例如 https://youtu.be/avFE1sura20" />
+              <button type="button" class="btn btn-primary" id="load-custom-yt-btn">載入影片</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3>2. 載入手機／電腦本機 .srt 字幕檔</h3>
+            <p class="card-desc">支援自動偵測 UTF-8 / Big5 / GBK 編碼，檔案只在本機瀏覽器解析不會上傳。</p>
+            <div class="dropzone" id="local-dropzone">
+              <div class="dropzone-title">點擊選擇 .srt 檔案（或拖曳到此）</div>
+              <div class="dropzone-sub" id="local-file-status">尚未選擇本機檔案</div>
+              <input type="file" id="local-file-input" accept=".srt,.txt" hidden />
+            </div>
+          </div>
+        </div>
+
+        <!-- 分頁三：支持作者與使用教學 -->
+        <div class="tab-pane" data-pane="support">
+          <div id="support-container"></div>
+
+          <div class="panel-card">
+            <h3>📱 加到手機主畫面（像 App 一樣打開）</h3>
+            <ul class="guide-list">
+              <li><strong>Android（Chrome / Edge / Brave）</strong>：點瀏覽器右上角選單 <code>⋮</code> → 選擇「<strong>新增至主畫面</strong>」或「<strong>安裝應用程式</strong>」。</li>
+              <li><strong>iPhone（Safari）</strong>：點下方分享鈕 → 選擇「<strong>加入主畫面</strong>」。</li>
+              <li>觀看時建議點擊<strong>「⛶ 含字幕全螢幕」</strong>按鈕（而非 YouTube 畫面內的按鈕），即可橫屏全螢幕流暢看繁中字幕！</li>
+            </ul>
+          </div>
+
+          <div class="panel-card">
+            <h3>💻 電腦觀看更方便</h3>
+            <p class="card-desc">
+              電腦版支援 Chrome / Edge / Brave 專用 <strong>TakanakoSUB</strong> 擴充套件，直接在 YouTube 網站逛片自動亮紅點套用字幕。
+            </p>
+            <a class="btn btn-secondary" id="repo-link-btn" href="https://github.com/pyonpyonstar/TakanakoSUB" target="_blank" rel="noopener noreferrer">檢視 GitHub 字幕空間 ↗</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="./site-config.js"></script>
+  <script src="./srt-parser.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

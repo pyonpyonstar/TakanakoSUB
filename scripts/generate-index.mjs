@@ -8,6 +8,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const SUBTITLES_DIR = path.join(ROOT_DIR, 'subtitles');
+const WEB_DIR = path.join(ROOT_DIR, 'web');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 
 const LANG_LABELS = {
@@ -95,10 +96,15 @@ function walkSrtFiles(dir, result = []) {
   return result;
 }
 
-export function buildIndex({ subtitlesDir = SUBTITLES_DIR, distDir = DIST_DIR } = {}) {
+export function buildIndex({ subtitlesDir = SUBTITLES_DIR, webDir = WEB_DIR, distDir = DIST_DIR } = {}) {
   // 重建 dist/ 目錄
   fs.rmSync(distDir, { recursive: true, force: true });
   fs.mkdirSync(path.join(distDir, 'subtitles'), { recursive: true });
+
+  // 複製 web/ 手機與電腦免安裝播放網頁資產至 dist/
+  if (webDir && fs.existsSync(webDir)) {
+    fs.cpSync(webDir, distDir, { recursive: true });
+  }
 
   const srtFiles = walkSrtFiles(subtitlesDir);
   const subtitles = [];
@@ -148,7 +154,10 @@ export function buildIndex({ subtitlesDir = SUBTITLES_DIR, distDir = DIST_DIR } 
 
   fs.writeFileSync(path.join(distDir, 'index.json'), JSON.stringify(payload, null, 2), 'utf8');
   fs.writeFileSync(path.join(distDir, '.nojekyll'), '', 'utf8');
-  fs.writeFileSync(path.join(distDir, 'index.html'), buildPreviewHtml(payload), 'utf8');
+  // 若未提供自訂 web/index.html，才產生預設清單預覽頁
+  if (!fs.existsSync(path.join(distDir, 'index.html'))) {
+    fs.writeFileSync(path.join(distDir, 'index.html'), buildPreviewHtml(payload), 'utf8');
+  }
 
   return payload;
 }

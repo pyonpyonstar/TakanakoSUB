@@ -1,0 +1,24 @@
+{
+  "name": "TakanakoSUB 外掛字幕播放器",
+  "short_name": "TakanakoSUB",
+  "description": "手機與電腦免安裝，直接搭配官方 YouTube 原片觀看繁體中文外掛字幕",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f0f14",
+  "theme_color": "#ff4d6d",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

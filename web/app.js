@@ -368,12 +368,16 @@
 
   function renderCategories() {
     const wrap = $('category-pills');
+    const prevScrollLeft = wrap.scrollLeft;
     const counts = new Map();
     for (const s of state.subtitles) {
       const cat = s.category || '未分類';
       counts.set(cat, (counts.get(cat) || 0) + 1);
     }
-    const cats = Array.from(counts.keys()).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+    // 依字幕數量由多到少排序（最熱門的 TAKANEKO TV 排最前面），同數量依筆畫/名稱排
+    const cats = Array.from(counts.keys()).sort(
+      (a, b) => (counts.get(b) - counts.get(a)) || a.localeCompare(b, 'zh-Hant')
+    );
     const allCats = [['ALL', `全部 (${state.subtitles.length})`], ...cats.map((c) => [c, `${c} (${counts.get(c)})`])];
 
     wrap.innerHTML = allCats
@@ -382,6 +386,8 @@
           `<button type="button" class="cat-pill${state.selectedCategory === val ? ' is-active' : ''}" data-cat="${escapeHtml(val)}">${escapeHtml(label)}</button>`
       )
       .join('');
+
+    wrap.scrollLeft = prevScrollLeft;
 
     wrap.querySelectorAll('.cat-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -617,6 +623,9 @@
     });
     $('refresh-index-btn').addEventListener('click', () => fetchCloudIndex(true));
 
+    // 分類膠囊列：支援電腦版滑鼠左鍵拖曳與滾輪左右捲動
+    setupCategoryDragScroll();
+
     // 快速工具列
     $('btn-fullscreen').addEventListener('click', toggleFullscreen);
     $('fs-hud-exit').addEventListener('click', exitFullscreen);
@@ -766,6 +775,73 @@
       const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
       if (f) loadLocalSrtFile(f);
     });
+  }
+
+  function setupCategoryDragScroll() {
+    const wrap = $('category-pills');
+    if (!wrap) return;
+
+    let isDown = false;
+    let didDrag = false;
+    let startX = 0;
+    let startScrollLeft = 0;
+
+    wrap.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      isDown = true;
+      didDrag = false;
+      startX = e.pageX;
+      startScrollLeft = wrap.scrollLeft;
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDown) return;
+      const dx = e.pageX - startX;
+      if (!didDrag && Math.abs(dx) > 4) {
+        didDrag = true;
+        wrap.classList.add('is-dragging');
+      }
+      if (didDrag) {
+        e.preventDefault();
+        wrap.scrollLeft = startScrollLeft - dx;
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (!isDown) return;
+      isDown = false;
+      wrap.classList.remove('is-dragging');
+      // 稍後清除旗標，確保剛拖曳結束不會誤觸 click
+      if (didDrag) {
+        setTimeout(() => {
+          didDrag = false;
+        }, 0);
+      }
+    });
+
+    wrap.addEventListener(
+      'click',
+      (e) => {
+        if (didDrag) {
+          e.preventDefault();
+          e.stopPropagation();
+          didDrag = false;
+        }
+      },
+      true
+    );
+
+    // 滑鼠滾輪於分類列上直接橫向捲動
+    wrap.addEventListener(
+      'wheel',
+      (e) => {
+        if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && wrap.scrollWidth > wrap.clientWidth) {
+          e.preventDefault();
+          wrap.scrollLeft += e.deltaY;
+        }
+      },
+      { passive: false }
+    );
   }
 
   function switchTab(tabName) {

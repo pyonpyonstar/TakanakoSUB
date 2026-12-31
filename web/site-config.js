@@ -22,18 +22,18 @@ window.TAKANAKO_WEB_CONFIG = {
     { label: '柔粉', value: '#ffafcc' },
   ],
 
-  // 贊助管道預留區：申請好後填入 url 並把 enabled 改成 true 即可顯示
+  // 贊助管道設定
   donations: {
     headline: '支持 TakanakoSUB 持續更新',
     message: '本網頁播放器、瀏覽器擴充套件與字幕庫皆由作者免費維護。如果這些中文字幕讓你看片更開心，歡迎請作者喝杯飲料支持後續翻譯與功能更新！',
     methods: [
       {
-        id: 'tw-donate',
-        name: '台灣贊助（Portaly / 綠界 / 歐付寶）',
-        description: '支援台灣信用卡、超商代碼、行動支付',
-        url: '',
+        id: 'ecpay-donate',
+        name: '綠界科技 ECPay 贊助',
+        description: '支援台灣信用卡、超商代碼、ATM 與行動支付',
+        url: 'https://p.ecpay.com.tw/C9EB04E',
         badge: '台灣推薦',
-        enabled: false,
+        enabled: true,
       },
       {
         id: 'intl-donate',
@@ -45,9 +45,9 @@ window.TAKANAKO_WEB_CONFIG = {
       },
     ],
     qrCode: {
-      enabled: false,
+      enabled: true,
       imagePath: './donate-qr.png',
-      label: '掃描 QR Code 支持作者',
+      label: '掃描綠界 QR Code 支持作者',
     },
   },
 };
